@@ -242,7 +242,15 @@ function openArt(id){
   showPage('art');
   window.scrollTo(0,0);
 }
-
+function sendToDiscord(title, body, author){
+  fetch('https://mcbn-discord.jhs3316k2.workers.dev', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({title: title, body: body, author: author})
+  }).catch(function(){
+    showMsg('기사는 저장됐지만 디스코드 전송에 실패했습니다.', 'err');
+  });
+}
 function publish(){
   var title=document.getElementById('fTitle').value.trim();
   var body=document.getElementById('fBody').value.trim();
