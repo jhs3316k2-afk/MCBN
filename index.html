@@ -262,6 +262,7 @@ function publish(){
   var all=load();
   all.unshift({id:Date.now(),cat:cat2,title:title,author:author,excerpt:excerpt,body:body,date:new Date().toISOString(),breaking:brk2});
   save(all);
+  sendToDiscord(title, body, author);
   document.getElementById('fTitle').value='';
   document.getElementById('fAuthor').value='';
   document.getElementById('fExcerpt').value='';
