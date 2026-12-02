@@ -243,7 +243,7 @@ function openArt(id){
   window.scrollTo(0,0);
 }
 function sendToDiscord(title, body, author){
-  fetch('https://mcbn-discord.jhs3316k2.workers.dev', {
+  fetch('https://mcbn-bot.jhs3316k2.workers.dev', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({title: title, body: body, author: author})
