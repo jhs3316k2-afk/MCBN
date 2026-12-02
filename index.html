@@ -144,7 +144,6 @@ footer strong{color:var(--black)}
 (function(){
 var WORKER = 'https://mcbn-bot.jhs3316k2.workers.dev';
 var adminKey = '';
-var SK  = 'srv_times_v2';
 var cat = 'all';
 
 function fDate(iso){
@@ -161,10 +160,24 @@ function fFull(iso){
 function esc(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-function load(){
-  try{return JSON.parse(localStorage.getItem(SK))||[];}catch(e){return [];}
+var cache = [];
+
+function load(){ return cache; }
+
+function fetchArticles(){
+  return fetch(WORKER, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action: 'list'})
+  }).then(function(r){
+    if (!r.ok) throw new Error('fail');
+    return r.json();
+  }).then(function(list){
+    cache = list;
+  }).catch(function(){
+    // 실패하면 기존 cache 유지
+  });
 }
-function save(a){localStorage.setItem(SK,JSON.stringify(a));}
 
 function showPage(p){
   var ids=['homepg','art-view','keydlg','admin'];
