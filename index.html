@@ -142,7 +142,8 @@ footer strong{color:var(--black)}
 
 <script>
 (function(){
-var KEY = 'wasans';
+var WORKER = 'https://mcbn-bot.jhs3316k2.workers.dev';
+var adminKey = '';
 var SK  = 'srv_times_v2';
 var cat = 'all';
 
@@ -243,12 +244,12 @@ function openArt(id){
   window.scrollTo(0,0);
 }
 function sendToDiscord(cat, title, body, author){
-  fetch('https://mcbn-bot.jhs3316k2.workers.dev', {
+  return fetch(WORKER, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({cat: cat, title: title, body: body, author: author})
-  }).catch(function(){
-    showMsg('기사는 저장됐지만 디스코드 전송에 실패했습니다.', 'err');
+    body: JSON.stringify({key: adminKey, cat: cat, title: title, body: body, author: author})
+  }).then(function(r){
+    if (!r.ok) throw new Error('fail');
   });
 }
 function publish(){
@@ -261,8 +262,13 @@ function publish(){
   var brk2=document.getElementById('fBrk').value==='1';
   var all=load();
   all.unshift({id:Date.now(),cat:cat2,title:title,author:author,excerpt:excerpt,body:body,date:new Date().toISOString(),breaking:brk2});
-  save(all);
-    sendToDiscord(cat2, title, body, author);
+  sendToDiscord(cat2, title, body, author).then(function(){
+    save(all);
+    renderList();
+    showMsg('기사가 발행되었습니다!','ok');
+  }).catch(function(){
+    showMsg('발행 실패: 키가 틀렸거나 전송에 실패했습니다.','err');
+  });
   document.getElementById('fTitle').value='';
   document.getElementById('fAuthor').value='';
   document.getElementById('fExcerpt').value='';
@@ -347,8 +353,17 @@ document.getElementById('backBtn').addEventListener('click',function(e){e.preven
 document.getElementById('keyBack').addEventListener('click',function(e){e.preventDefault();showPage('home');});
 document.getElementById('keyOk').addEventListener('click',function(){
   var v=document.getElementById('keyIn').value.trim();
-  if(v===KEY){showPage('admin');}
-  else{document.getElementById('kerr').style.display='block';document.getElementById('keyIn').value='';}
+  fetch(WORKER,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({key:v,action:'check'})
+  }).then(function(r){
+    if(r.ok){adminKey=v;showPage('admin');}
+    else{throw new Error('bad');}
+  }).catch(function(){
+    document.getElementById('kerr').style.display='block';
+    document.getElementById('keyIn').value='';
+  });
 });
 document.getElementById('keyIn').addEventListener('keydown',function(e){
   if(e.key==='Enter')document.getElementById('keyOk').click();
