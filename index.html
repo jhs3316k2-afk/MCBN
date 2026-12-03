@@ -124,7 +124,7 @@ footer strong{color:var(--black)}
       <select id="fCat"><option>공지</option><option>업데이트</option><option>이벤트</option><option>정치</option><option>경제</option><option>사회</option><option>기타</option></select></div>
     <div class="frow"><label>제목</label><input type="text" id="fTitle" placeholder="기사 제목"></div>
     <div class="frow"><label>기자명</label><input type="text" id="fAuthor" placeholder="예: super3"></div>
-    <div class="frow"><label>요약</label><input type="text" id="fExcerpt" placeholder="요약을 하세"></div>
+    <div class="frow"><label>요약</label><input type="text" id="fExcerpt" placeholder="요약을 하세요"></div>
     <div class="frow"><label>본문</label><textarea id="fBody" placeholder="본문을 입력하세요"></textarea></div>
     <div class="frow"><label>배너 표시</label>
       <select id="fBrk"><option value="0">아니오</option><option value="1">예</option></select></div>
@@ -182,16 +182,15 @@ function fetchArticles(){
 function showPage(p){
   var ids=['homepg','art-view','keydlg','admin'];
   for(var i=0;i<ids.length;i++) document.getElementById(ids[i]).style.display='none';
-  if(p==='home'){document.getElementById('homepg').style.display='block';renderHome();}
+  if(p==='home'){document.getElementById('homepg').style.display='block';renderHome();fetchArticles().then(renderHome);}
   else if(p==='art'){document.getElementById('art-view').style.display='block';}
   else if(p==='key'){
     document.getElementById('keydlg').style.display='block';
     document.getElementById('keyIn').value='';
     document.getElementById('kerr').style.display='none';
   }
-  else if(p==='admin'){document.getElementById('admin').style.display='block';renderList();}
+  else if(p==='admin'){document.getElementById('admin').style.display='block';renderList();fetchArticles().then(renderList);}
 }
-
 function renderHome(){
   var all=load();
   var shown=cat==='all'?all:all.filter(function(a){return a.cat===cat;});
@@ -256,39 +255,36 @@ function openArt(id){
   showPage('art');
   window.scrollTo(0,0);
 }
-function sendToDiscord(cat, title, body, author){
-  return fetch(WORKER, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({key: adminKey, cat: cat, title: title, body: body, author: author})
-  }).then(function(r){
-    if (!r.ok) throw new Error('fail');
-  });
-}
+
 function publish(){
   var title=document.getElementById('fTitle').value.trim();
   var body=document.getElementById('fBody').value.trim();
-  if(!title||!body){showMsg('\uc81c\ubaa9\uacfc \ubcf8\ubb38\uc740 \ud544\uc218\uc785\ub2c8\ub2e4.','err');return;}
-  var author=document.getElementById('fAuthor').value.trim()||'\ud3b8\uc9d1\uad6d';
-  var excerpt=document.getElementById('fExcerpt').value.trim()||body.substring(0,60)+'...';
+  if(!title||!body){showMsg('제목과 본문은 필수입니다.','err');return;}
+  var author=document.getElementById('fAuthor').value.trim()||'편집국';
+  var excerpt=document.getElementById('fExcerpt').value.trim();
   var cat2=document.getElementById('fCat').value;
   var brk2=document.getElementById('fBrk').value==='1';
-  var all=load();
-  all.unshift({id:Date.now(),cat:cat2,title:title,author:author,excerpt:excerpt,body:body,date:new Date().toISOString(),breaking:brk2});
-  sendToDiscord(cat2, title, body, author).then(function(){
-    save(all);
-    renderList();
+
+  var btn=document.getElementById('pubBtn');
+  btn.disabled=true;
+  fetch(WORKER,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({key:adminKey,cat:cat2,title:title,author:author,excerpt:excerpt,body:body,breaking:brk2})
+  }).then(function(r){
+    if(!r.ok) throw new Error('fail');
+    document.getElementById('fTitle').value='';
+    document.getElementById('fAuthor').value='';
+    document.getElementById('fExcerpt').value='';
+    document.getElementById('fBody').value='';
+    document.getElementById('fBrk').value='0';
     showMsg('기사가 발행되었습니다!','ok');
+    return fetchArticles().then(renderList);
   }).catch(function(){
     showMsg('발행 실패: 키가 틀렸거나 전송에 실패했습니다.','err');
+  }).then(function(){
+    btn.disabled=false;
   });
-  document.getElementById('fTitle').value='';
-  document.getElementById('fAuthor').value='';
-  document.getElementById('fExcerpt').value='';
-  document.getElementById('fBody').value='';
-  document.getElementById('fBrk').value='0';
-  showMsg('\uae30\uc0ac\uac00 \ubc1c\ud589\ub418\uc5c8\uc2b5\ub2c8\ub2e4!','ok');
-  renderList();
 }
 
 function showMsg(txt,cls){
@@ -298,9 +294,17 @@ function showMsg(txt,cls){
 }
 
 function delArt(id){
-  if(!confirm('\uc774 \uae30\uc0ac\ub97c \uc0ad\uc81c\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?'))return;
-  save(load().filter(function(a){return a.id!==id;}));
-  renderList();
+  if(!confirm('이 기사를 삭제하시겠습니까?'))return;
+  fetch(WORKER,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({key:adminKey,action:'delete',id:id})
+  }).then(function(r){
+    if(!r.ok) throw new Error('fail');
+    return fetchArticles().then(renderList);
+  }).catch(function(){
+    showMsg('삭제 실패','err');
+  });
 }
 
 function renderList(){
@@ -322,16 +326,7 @@ function renderList(){
   });
 }
 
-function initDemo(){
-  if(load().length)return;
-  var n=Date.now(),H=3600000;
-  save([
-    {id:n+1,cat:'공지',title:'MCBN 사이트 폐쇄 안내',author:'Server',
-     excerpt:'안녕히계십시오.',
-     body:'어그로고요 이거 더미데이터인데 이거 보인다는 뜻은 데이터가 다 날아갔거나..',
-     date:new Date(n-H*2).toISOString(),breaking:true},
-  ]);
-}
+
 
 // event delegation
 document.addEventListener('click',function(e){
@@ -390,7 +385,7 @@ var dw=['\uc77c\uc694\uc77c','\uc6d4\uc694\uc77c','\ud654\uc694\uc77c','\uc218\u
 document.getElementById('tdate').textContent=nd.getFullYear()+'\ub144 '+(nd.getMonth()+1)+'\uc6d4 '+nd.getDate()+'\uc77c '+dw[nd.getDay()];
 document.getElementById('einfo').textContent='\uc81c '+Math.floor((nd-new Date('2024-01-01'))/86400000)+'\ud638  |  MCBN';
 document.getElementById('fyear').textContent=nd.getFullYear();
-initDemo();
+
 showPage('home');
 })();
 </script>
