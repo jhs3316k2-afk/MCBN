@@ -275,7 +275,17 @@ function publish(){
     body:JSON.stringify({key:adminKey,cat:cat2,title:title,author:author,excerpt:excerpt,body:body,breaking:brk2})
   }).then(function(r){
     if(!r.ok) throw new Error('fail');
+    return r.json();
+  }).then(function(res){
     document.getElementById('fTitle').value='';
+    document.getElementById('fAuthor').value='';
+    document.getElementById('fExcerpt').value='';
+    document.getElementById('fBody').value='';
+    document.getElementById('fBrk').value='0';
+    showMsg('기사가 발행되었습니다!','ok');
+    cache.unshift(res.article);
+    renderList();
+  }).catch(function(){
     document.getElementById('fAuthor').value='';
     document.getElementById('fExcerpt').value='';
     document.getElementById('fBody').value='';
