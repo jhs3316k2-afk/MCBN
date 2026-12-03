@@ -286,19 +286,11 @@ function publish(){
     cache.unshift(res.article);
     renderList();
   }).catch(function(){
-    document.getElementById('fAuthor').value='';
-    document.getElementById('fExcerpt').value='';
-    document.getElementById('fBody').value='';
-    document.getElementById('fBrk').value='0';
-    showMsg('기사가 발행되었습니다!','ok');
-    return fetchArticles().then(renderList);
-  }).catch(function(){
     showMsg('발행 실패: 키가 틀렸거나 전송에 실패했습니다.','err');
   }).then(function(){
     btn.disabled=false;
   });
 }
-
 function showMsg(txt,cls){
   var el=document.getElementById('amsg');
   el.textContent=txt;el.className=cls;el.style.display='block';
