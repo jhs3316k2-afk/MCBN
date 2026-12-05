@@ -280,7 +280,7 @@ function publish(){
     return r.json();
   }).then(function(res){
     document.getElementById('fTitle').value='';
-    document.getElementById('fAuthor').value='';
+   if(myRole!=='reporter') document.getElementById('fAuthor').value='';
     document.getElementById('fExcerpt').value='';
     document.getElementById('fBody').value='';
     document.getElementById('fBrk').value='0';
@@ -324,7 +324,7 @@ function renderList(){
       +'<span style="color:var(--lgray);margin-left:8px">'+fDate(a.date)+'</span>'
       +(a.breaking?'<span style="color:var(--red);font-size:11px;margin-left:8px">\u25cf\uc18d\ubcf4</span>':'')
       +'</div>'
-      +'<button data-del="'+a.id+'" style="font-family:var(--sans);font-size:12px;border:1px solid #ccc;padding:4px 10px;background:#fff;cursor:pointer;color:var(--red)">\uc0ad\uc81c</button>'
+           +(myRole==='admin'?'<button data-del="'+a.id+'" style="font-family:var(--sans);font-size:12px;border:1px solid #ccc;padding:4px 10px;background:#fff;cursor:pointer;color:var(--red)">\uc0ad\uc81c</button>':'')
       +'</div>';
   }).join('');
   el.querySelectorAll('[data-del]').forEach(function(b){
