@@ -73,7 +73,13 @@ a:hover{text-decoration:underline}
 .kerr{font-family:var(--sans);font-size:12px;color:var(--red);margin-top:8px;display:none}
 footer{border-top:2px solid var(--black);margin-top:40px;padding:24px 16px;text-align:center;font-family:var(--sans);font-size:12px;color:var(--gray)}
 footer strong{color:var(--black)}
-@media(max-width:700px){
+.with-thumb{display:flex;gap:14px;justify-content:space-between;align-items:flex-start}
+.with-thumb .tx{flex:1;min-width:0}
+.thumb{width:120px;height:84px;object-fit:cover;flex-shrink:0;border:1px solid var(--border)}
+.hero-main .thumb{width:200px;height:140px}
+.art-fig{margin:0 0 18px}
+.art-fig img{display:block;max-width:100%;height:auto}
+.art-fig figcaption{font-family:var(--sans);font-size:12px;color:var(--gray);margin-top:6px}@media(max-width:700px){
 #hero{grid-template-columns:1fr}
 .hero-side{border-left:none;border-top:1px solid var(--border);padding-left:0;padding-top:16px}
 .grid{grid-template-columns:1fr}}
@@ -128,6 +134,13 @@ footer strong{color:var(--black)}
     <div class="frow"><label>기자명</label><input type="text" id="fAuthor" placeholder="예: super3"></div>
     <div class="frow"><label>요약</label><input type="text" id="fExcerpt" placeholder="요약을 하세요"></div>
     <div class="frow"><label>본문</label><textarea id="fBody" placeholder="본문을 입력하세요"></textarea></div>
+        <div class="frow"><label>이미지 삽입 (본문의 커서 위치에 들어가요)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="imgCap" placeholder="이미지 설명 (선택)" style="flex:1;min-width:160px">
+        <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+        <button type="button" class="btn" id="imgBtn">이미지 업로드</button>
+      </div>
+    </div>
     <div class="frow"><label>배너 표시</label>
       <select id="fBrk"><option value="0">아니오</option><option value="1">예</option></select></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
@@ -214,23 +227,27 @@ function renderHome(){
   var sides=shown.slice(1,4);
   var rest=shown.slice(4);
 
-  var sh=sides.map(function(s){
-    return '<div class="side-item"><div class="byline">'+esc(s.cat)+' &middot; '+fDate(s.date)+'</div>'
-      +'<h3><a href="#" data-id="'+s.id+'">'+esc(s.title)+'</a></h3></div>';
+    var sh=sides.map(function(s){
+    return '<div class="side-item"><div class="with-thumb"><div class="tx">'
+      +'<div class="byline">'+esc(s.cat)+' &middot; '+fDate(s.date)+'</div>'
+      +'<h3><a href="#" data-id="'+s.id+'">'+esc(s.title)+'</a></h3></div>'
+      +thumb(s)+'</div></div>';
   }).join('');
 
-  hero.innerHTML='<div class="hero-main">'
+  hero.innerHTML='<div class="hero-main"><div class="with-thumb"><div class="tx">'
     +'<div class="byline">'+esc(m.cat)+' &middot; '+fDate(m.date)+' &middot; '+esc(m.author)+'</div>'
     +'<h1><a href="#" data-id="'+m.id+'">'+esc(m.title)+'</a></h1>'
     +'<p class="summary">'+esc(m.excerpt)+'</p>'
     +'<a class="read-more" href="#" data-id="'+m.id+'">\uae30\uc0ac \uc804\uccb4 \uc77d\uae30 &rarr;</a>'
-    +'</div><div class="hero-side">'+sh+'</div>';
+    +'</div>'+thumb(m)+'</div></div><div class="hero-side">'+sh+'</div>';
 
   grid.innerHTML=rest.map(function(a){
-    return '<div class="card"><div class="tag">'+esc(a.cat)+'</div>'
+    return '<div class="card"><div class="with-thumb"><div class="tx">'
+      +'<div class="tag">'+esc(a.cat)+'</div>'
       +'<h2><a href="#" data-id="'+a.id+'">'+esc(a.title)+'</a></h2>'
       +'<p class="excerpt">'+esc(a.excerpt)+'</p>'
-      +'<div class="byline">'+esc(a.author)+' &middot; '+fDate(a.date)+'</div></div>';
+      +'<div class="byline">'+esc(a.author)+' &middot; '+fDate(a.date)+'</div></div>'
+      +thumb(a)+'</div></div>';
   }).join('');
 
   lbl.style.display=rest.length?'block':'none';
@@ -253,9 +270,7 @@ function openArt(id){
   document.getElementById('avCat').textContent=a.cat;
   document.getElementById('avTitle').textContent=a.title;
   document.getElementById('avByline').textContent=a.author+' \u00b7 '+fFull(a.date);
-  document.getElementById('avBody').innerHTML=a.body.split(/\n\n+/).map(function(p){
-    return '<p>'+esc(p).replace(/\n/g,'<br>')+'</p>';
-  }).join('');
+  document.getElementById('avBody').innerHTML=renderBody(a.body);
   showPage('art');
   window.scrollTo(0,0);
 }
@@ -389,6 +404,66 @@ document.getElementById('keyOk').addEventListener('click',function(){
 });
 document.getElementById('keyIn').addEventListener('keydown',function(e){
   if(e.key==='Enter')document.getElementById('keyOk').click();
+});
+  function insertAtCursor(ta,text){
+  var s=ta.selectionStart,e=ta.selectionEnd,v=ta.value;
+  var before=v.slice(0,s),after=v.slice(e);
+  var pre=(before===''||before.slice(-1)==='\n')?'':'\n';
+  var post=(after===''||after.charAt(0)==='\n')?'':'\n';
+  ta.value=before+pre+text+post+after;
+  var pos=(before+pre+text+post).length;
+  ta.focus();ta.setSelectionRange(pos,pos);
+}
+function shrinkImage(file){
+  return new Promise(function(resolve,reject){
+    if(file.type==='image/gif'){resolve(file);return;}
+    var img=new Image();
+    var url=URL.createObjectURL(file);
+    img.onload=function(){
+      URL.revokeObjectURL(url);
+      var max=1600,w=img.width,h=img.height;
+      if(w>max){h=Math.round(h*max/w);w=max;}
+      var c=document.createElement('canvas');
+      c.width=w;c.height=h;
+      var ctx=c.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img,0,0,w,h);
+      c.toBlob(function(b){
+        if(!b){reject(new Error('fail'));return;}
+        resolve(new File([b],'image.jpg',{type:'image/jpeg'}));
+      },'image/jpeg',0.82);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('fail'));};
+    img.src=url;
+  });
+}
+document.getElementById('imgBtn').addEventListener('click',function(){
+  document.getElementById('imgFile').click();
+});
+document.getElementById('imgFile').addEventListener('change',function(){
+  var input=this,f=input.files[0],btn=document.getElementById('imgBtn');
+  if(!f)return;
+  btn.disabled=true;
+  shrinkImage(f).then(function(small){
+    if(small.size>2*1024*1024){throw new Error('big');}
+    var fd=new FormData();
+    fd.append('key',adminKey);
+    fd.append('file',small);
+    return fetch(WORKER,{method:'POST',body:fd});
+  }).then(function(r){
+    if(!r.ok)throw new Error('fail');
+    return r.json();
+  }).then(function(res){
+    var capEl=document.getElementById('imgCap');
+    var cap=capEl.value.trim().replace(/[\]\r\n]/g,' ');
+    insertAtCursor(document.getElementById('fBody'),'[이미지:'+res.url+(cap?'|'+cap:'')+']');
+    capEl.value='';
+    showMsg('이미지가 본문에 삽입되었습니다.','ok');
+  }).catch(function(){
+    showMsg('이미지 업로드 실패: jpg, png, webp, gif만 가능하고 축소 후 2MB 이하여야 합니다.','err');
+  }).then(function(){
+    btn.disabled=false;input.value='';
+  });
 });
 document.getElementById('pubBtn').addEventListener('click',publish);
 document.getElementById('cancelBtn').addEventListener('click',function(e){e.preventDefault();showPage('home');});
