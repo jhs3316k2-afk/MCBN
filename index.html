@@ -280,7 +280,7 @@ function publish(){
     return r.json();
   }).then(function(res){
     document.getElementById('fTitle').value='';
-   if(myRole!=='reporter') document.getElementById('fAuthor').value='';
+      document.getElementById('fAuthor').value=myName;
     document.getElementById('fExcerpt').value='';
     document.getElementById('fBody').value='';
     document.getElementById('fBrk').value='0';
@@ -378,14 +378,9 @@ document.getElementById('keyOk').addEventListener('click',function(){
     adminKey=v;
     myRole=res.role;
     myName=res.name||'';
-    var af=document.getElementById('fAuthor');
-    if(myRole==='reporter'){
-      af.value=myName;
-      af.disabled=true;
-    } else {
-      af.value='';
-      af.disabled=false;
-    }
+       var af=document.getElementById('fAuthor');
+    af.value=myName;
+    af.disabled=true;
     showPage('admin');
   }).catch(function(){
     document.getElementById('kerr').style.display='block';
