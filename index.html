@@ -177,6 +177,31 @@ function fFull(iso){
 function esc(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+  var IMG_RE=/\[이미지:\s*(https?:\/\/[^\]\s|]+)/;
+function thumb(a){
+  var m=String(a.body||'').match(IMG_RE);
+  return m?'<img class="thumb" src="'+esc(m[1])+'" alt="" loading="lazy">':'';
+}
+function renderBody(body){
+  var out=[],buf=[];
+  function flush(){
+    if(buf.length){out.push('<p>'+buf.map(function(l){return esc(l);}).join('<br>')+'</p>');buf=[];}
+  }
+  String(body).split('\n').forEach(function(line){
+    var t=line.trim();
+    var m=t.match(/^\[이미지:\s*(https?:\/\/[^\]\s|]+)\s*(?:\|([^\]]*))?\]$/);
+    if(m){
+      flush();
+      var cap=m[2]?m[2].trim():'';
+      out.push('<figure class="art-fig"><img src="'+esc(m[1])+'" alt="'+esc(cap)+'" loading="lazy">'
+        +(cap?'<figcaption>'+esc(cap)+'</figcaption>':'')+'</figure>');
+    }
+    else if(t===''){flush();}
+    else{buf.push(line);}
+  });
+  flush();
+  return out.join('');
+}
 var cache = [];
 
 function load(){ return cache; }
