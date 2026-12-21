@@ -436,6 +436,7 @@ document.getElementById('footerAdmin').addEventListener('click',function(e){e.pr
 document.getElementById('backBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
 document.getElementById('keyBack').addEventListener('click',function(e){e.preventDefault();setHash('#');});
 document.getElementById('cancelBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
+  document.getElementById('keyOk').addEventListener('click',function(){
   var v=document.getElementById('keyIn').value.trim();
   fetch(WORKER,{
     method:'POST',
@@ -521,7 +522,6 @@ document.getElementById('imgFile').addEventListener('change',function(){
   });
 });
 document.getElementById('pubBtn').addEventListener('click',publish);
-document.getElementById('cancelBtn').addEventListener('click',function(e){e.preventDefault();showPage('home');});
 
 // init
 var nd=new Date();
