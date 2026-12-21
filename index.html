@@ -233,6 +233,37 @@ function showPage(p){
   }
   else if(p==='admin'){document.getElementById('admin').style.display='block';renderList();fetchArticles().then(renderList);}
 }
+  function setHash(h){
+  if(location.hash!==h){location.hash=h;}else{route();}
+}
+function setActiveNav(c){
+  document.querySelectorAll('#mainnav a').forEach(function(a){
+    a.classList.toggle('active',a.getAttribute('data-cat')===c);
+  });
+}
+function route(){
+  var h=decodeURIComponent(location.hash.replace(/^#/,''));
+  var m;
+  if(h.indexOf('art-')===0){
+    var id=Number(h.slice(4));
+    var open=function(){
+      if(!openArt(id)){cat='all';setActiveNav('all');showPage('home');}
+    };
+    if(cache.length){open();}
+    else{fetchArticles().then(open);}
+  }
+  else if(h==='key'){showPage('key');}
+  else if(h==='admin'){
+    if(adminKey){showPage('admin');}
+    else{location.replace('#key');}
+  }
+  else{
+    cat=h.indexOf('cat-')===0?h.slice(4):'all';
+    setActiveNav(cat);
+    showPage('home');
+  }
+}
+window.addEventListener('hashchange',route);
 function renderHome(){
   var all=load();
   var shown=cat==='all'?all:all.filter(function(a){return a.cat===cat;});
@@ -291,13 +322,14 @@ function openArt(id){
   var all=load();
   var a=null;
   for(var i=0;i<all.length;i++){if(all[i].id===id){a=all[i];break;}}
-  if(!a)return;
+    if(!a)return false;
   document.getElementById('avCat').textContent=a.cat;
   document.getElementById('avTitle').textContent=a.title;
   document.getElementById('avByline').textContent=a.author+' \u00b7 '+fFull(a.date);
   document.getElementById('avBody').innerHTML=renderBody(a.body);
   showPage('art');
   window.scrollTo(0,0);
+  return true;
 }
 
 function publish(){
@@ -382,7 +414,7 @@ document.addEventListener('click',function(e){
   while(el&&el!==document){
     if(el.getAttribute&&el.getAttribute('data-id')){
       e.preventDefault();
-      openArt(Number(el.getAttribute('data-id')));
+            setHash('#art-'+el.getAttribute('data-id'));
       return;
     }
     el=el.parentNode;
@@ -392,20 +424,18 @@ document.addEventListener('click',function(e){
     var na=t.closest('a');
     if(na&&na.getAttribute('data-cat')!==null){
       e.preventDefault();
-      cat=na.getAttribute('data-cat');
-      document.querySelectorAll('#mainnav a').forEach(function(a){a.classList.remove('active');});
-      na.classList.add('active');
-      showPage('home');
+      var c=na.getAttribute('data-cat');
+      setHash(c==='all'?'#':'#cat-'+c);
     }
   }
 });
 
-document.getElementById('aN').addEventListener('click',function(e){e.preventDefault();showPage('home');});
-document.getElementById('aP').addEventListener('click',function(e){e.preventDefault();showPage('key');});
-document.getElementById('footerAdmin').addEventListener('click',function(e){e.preventDefault();showPage('key');});
-document.getElementById('backBtn').addEventListener('click',function(e){e.preventDefault();showPage('home');});
-document.getElementById('keyBack').addEventListener('click',function(e){e.preventDefault();showPage('home');});
-document.getElementById('keyOk').addEventListener('click',function(){
+document.getElementById('aN').addEventListener('click',function(e){e.preventDefault();setHash('#');});
+document.getElementById('aP').addEventListener('click',function(e){e.preventDefault();setHash('#key');});
+document.getElementById('footerAdmin').addEventListener('click',function(e){e.preventDefault();setHash('#key');});
+document.getElementById('backBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
+document.getElementById('keyBack').addEventListener('click',function(e){e.preventDefault();setHash('#');});
+document.getElementById('cancelBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
   var v=document.getElementById('keyIn').value.trim();
   fetch(WORKER,{
     method:'POST',
@@ -421,7 +451,7 @@ document.getElementById('keyOk').addEventListener('click',function(){
        var af=document.getElementById('fAuthor');
     af.value=myName;
     af.disabled=true;
-    showPage('admin');
+       setHash('#admin');
   }).catch(function(){
     document.getElementById('kerr').style.display='block';
     document.getElementById('keyIn').value='';
@@ -500,7 +530,7 @@ document.getElementById('tdate').textContent=nd.getFullYear()+'\ub144 '+(nd.getM
 document.getElementById('einfo').textContent='\uc81c '+Math.floor((nd-new Date('2024-01-01'))/86400000)+'\ud638  |  MCBN';
 document.getElementById('fyear').textContent=nd.getFullYear();
 
-showPage('home');
+route();
 })();
 </script>
 
