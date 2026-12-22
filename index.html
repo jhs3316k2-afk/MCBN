@@ -211,20 +211,15 @@ function fetchArticles(){
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({action: 'list'})
-    }).then(function(r){
-    if(r.status===429){throw new Error('locked');}
-    if(!r.ok) throw new Error('bad');
+  }).then(function(r){
+    if (!r.ok) throw new Error('fail');
     return r.json();
   }).then(function(list){
     cache = list;
-    }).catch(function(err){
-    var ke=document.getElementById('kerr');
-    ke.textContent=(err&&err.message==='locked')
-      ?'시도가 너무 많습니다. 15분 뒤에 다시 시도해 주세요.'
-      :'잘못된 키입니다.';
-    ke.style.display='block';
-    document.getElementById('keyIn').value='';
+  }).catch(function(){
+    // 실패하면 기존 cache 유지
   });
+}
 
 function showPage(p){
   var ids=['homepg','art-view','keydlg','admin'];
@@ -441,25 +436,30 @@ document.getElementById('footerAdmin').addEventListener('click',function(e){e.pr
 document.getElementById('backBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
 document.getElementById('keyBack').addEventListener('click',function(e){e.preventDefault();setHash('#');});
 document.getElementById('cancelBtn').addEventListener('click',function(e){e.preventDefault();setHash('#');});
-  document.getElementById('keyOk').addEventListener('click',function(){
+ document.getElementById('keyOk').addEventListener('click',function(){
   var v=document.getElementById('keyIn').value.trim();
   fetch(WORKER,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({key:v,action:'check'})
   }).then(function(r){
+    if(r.status===429){throw new Error('locked');}
     if(!r.ok) throw new Error('bad');
     return r.json();
   }).then(function(res){
     adminKey=v;
     myRole=res.role;
     myName=res.name||'';
-       var af=document.getElementById('fAuthor');
+    var af=document.getElementById('fAuthor');
     af.value=myName;
     af.disabled=true;
-       setHash('#admin');
-  }).catch(function(){
-    document.getElementById('kerr').style.display='block';
+    setHash('#admin');
+  }).catch(function(err){
+    var ke=document.getElementById('kerr');
+    ke.textContent=(err&&err.message==='locked')
+      ?'시도가 너무 많습니다. 15분 뒤에 다시 시도해 주세요.'
+      :'잘못된 키입니다.';
+    ke.style.display='block';
     document.getElementById('keyIn').value='';
   });
 });
