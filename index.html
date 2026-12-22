@@ -211,15 +211,20 @@ function fetchArticles(){
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({action: 'list'})
-  }).then(function(r){
-    if (!r.ok) throw new Error('fail');
+    }).then(function(r){
+    if(r.status===429){throw new Error('locked');}
+    if(!r.ok) throw new Error('bad');
     return r.json();
   }).then(function(list){
     cache = list;
-  }).catch(function(){
-    // 실패하면 기존 cache 유지
+    }).catch(function(err){
+    var ke=document.getElementById('kerr');
+    ke.textContent=(err&&err.message==='locked')
+      ?'시도가 너무 많습니다. 15분 뒤에 다시 시도해 주세요.'
+      :'잘못된 키입니다.';
+    ke.style.display='block';
+    document.getElementById('keyIn').value='';
   });
-}
 
 function showPage(p){
   var ids=['homepg','art-view','keydlg','admin'];
